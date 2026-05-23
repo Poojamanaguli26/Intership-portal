@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship & Placement Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Internship & Placement Portal</h1>
+        <p>Find Internships & Jobs Easily</p>
+    </header>
+
+    <div class="container">
+
+        <!-- ================= LOGIN ================= -->
+        <section>
+            <h2>Student Login</h2>
+
+            <input type="email" id="loginEmail" placeholder="Email">
+            <input type="password" id="loginPassword" placeholder="Password">
+
+            <button onclick="studentLogin()">Login</button>
+
+            <div id="loginResult"></div>
+        </section>
+
+        <hr>
+
+        <!-- ================= REGISTER ================= -->
+        <section>
+            <h2>Student Registration</h2>
+
+            <input type="text" id="studentName" placeholder="Student Name">
+            <input type="email" id="studentEmail" placeholder="Email">
+            <input type="text" id="studentBranch" placeholder="Branch">
+            <input type="text" id="studentSkills" placeholder="Skills">
+            <input type="password" id="studentPassword" placeholder="Password">
+            <input type="file" id="resume">
+
+            <br><br>
+
+            <button onclick="registerStudent()">
+                Register Student
+            </button>
+
+            <button onclick="loadStudents()">
+                View Students
+            </button>
+
+            <div id="students"></div>
+        </section>
+
+        <hr>
+
+        <!-- ================= JOBS ================= -->
+        <section>
+            <h2>Add Internship / Job</h2>
+
+            <input type="text" id="title" placeholder="Job Title">
+            <input type="text" id="company" placeholder="Company">
+            <input type="text" id="location" placeholder="Location">
+            <input type="text" id="salary" placeholder="Salary">
+
+            <br><br>
+
+            <button onclick="addJob()">
+                Add Job
+            </button>
+
+            <button onclick="loadJobs()">
+                Load Available Jobs
+            </button>
+
+            <button onclick="loadApplications()">
+                View Applications
+            </button>
+
+            <div id="jobs"></div>
+        </section>
+
+        <hr>
+
+        <!-- ================= APPLICATIONS ================= -->
+        <section>
+            <h2>Applications</h2>
+            <div id="applications"></div>
+        </section>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
