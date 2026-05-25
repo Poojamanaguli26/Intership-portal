@@ -1,42 +1,56 @@
 const API = "http://localhost:5000";
 
-/* ===========================
-   REGISTER STUDENT
-=========================== */
-async function registerStudent() {
+const output = document.getElementById("output");
 
-    const name = document.getElementById("studentName").value;
-    const email = document.getElementById("studentEmail").value;
-    const branch = document.getElementById("studentBranch").value;
-    const skills = document.getElementById("studentSkills").value;
-    const password = document.getElementById("studentPassword").value;
-
+/* ================= REGISTER ================= */
+async function register() {
     try {
-        const response = await fetch(`${API}/students`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name,
-                email,
-                branch,
-                skills,
-                password
-            })
-        });
+        const form = new FormData();
 
-        const data = await response.json();
+        form.append(
+            "name",
+            document.getElementById("name").value
+        );
 
-        alert(data.message || "Student Registered Successfully");
+        form.append(
+            "email",
+            document.getElementById("email").value
+        );
 
-        document.getElementById("studentName").value = "";
-        document.getElementById("studentEmail").value = "";
-        document.getElementById("studentBranch").value = "";
-        document.getElementById("studentSkills").value = "";
-        document.getElementById("studentPassword").value = "";
+        form.append(
+            "branch",
+            document.getElementById("branch").value
+        );
 
-        loadStudents();
+        form.append(
+            "skills",
+            document.getElementById("skills").value
+        );
+
+        const resume =
+            document.getElementById("resume").files[0];
+
+        if (resume) {
+            form.append("resume", resume);
+        }
+
+        const res = await fetch(
+            `${API}/students`,
+            {
+                method: "POST",
+                body: form
+            }
+        );
+
+        const data = await res.json();
+
+        alert(data.message);
+
+        document.getElementById("name").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("branch").value = "";
+        document.getElementById("skills").value = "";
+        document.getElementById("resume").value = "";
 
     } catch (err) {
         console.log(err);
@@ -44,150 +58,38 @@ async function registerStudent() {
     }
 }
 
-/* ===========================
-   STUDENT LOGIN
-=========================== */
-async function studentLogin() {
-
-    const email =
-        document.getElementById("loginEmail").value;
-
-    const password =
-        document.getElementById("loginPassword").value;
-
-    const box =
-        document.getElementById("loginResult");
-
+/* ================= ADD JOB ================= */
+async function addJob() {
     try {
 
-        const response = await fetch(
-            `${API}/student-login`,
+        const title =
+            document.getElementById("title").value;
+
+        const company =
+            document.getElementById("company").value;
+
+        const type =
+            document.getElementById("type").value;
+
+        const res = await fetch(
+            `${API}/jobs`,
             {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    email,
-                    password
-                })
-            }
-        );
-
-        const data = await response.json();
-
-        console.log(data);
-
-        if (!response.ok) {
-            box.innerHTML =
-                `<h3 style="color:red;">
-                ${data.message}
-                </h3>`;
-            return;
-        }
-
-        localStorage.setItem(
-            "student",
-            JSON.stringify(data.student)
-        );
-
-        box.innerHTML =
-            `<h3 style="color:green;">
-            Login Successful
-            </h3>`;
-
-        alert("Login Successful");
-
-    } catch (err) {
-
-        console.log(err);
-
-        box.innerHTML =
-            `<h3 style="color:red;">
-            Server Error
-            </h3>`;
-    }
-}
-
-/* ===========================
-   LOAD STUDENTS
-=========================== */
-async function loadStudents() {
-
-    try {
-
-        const res =
-            await fetch(`${API}/students`);
-
-        const students =
-            await res.json();
-
-        const container =
-            document.getElementById("students");
-
-        container.innerHTML = "";
-
-        students.forEach(s => {
-
-            container.innerHTML += `
-                <div class="student-card">
-                    <h3>${s.name}</h3>
-                    <p>${s.email}</p>
-                    <p>${s.branch}</p>
-                    <p>${s.skills}</p>
-                </div>
-            `;
-        });
-
-    } catch (err) {
-        console.log(err);
-    }
-}
-
-/* ===========================
-   ADD JOB
-=========================== */
-async function addJob() {
-
-    const title =
-        document.getElementById("title").value;
-
-    const company =
-        document.getElementById("company").value;
-
-    const location =
-        document.getElementById("location").value;
-
-    const salary =
-        document.getElementById("salary").value;
-
-    try {
-
-        const response =
-            await fetch(`${API}/jobs`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type":
+                        "application/json"
                 },
                 body: JSON.stringify({
                     title,
                     company,
-                    location,
-                    salary
+                    type
                 })
-            });
+            }
+        );
 
-        const data =
-            await response.json();
+        const data = await res.json();
 
         alert(data.message);
-
-        document.getElementById("title").value = "";
-        document.getElementById("company").value = "";
-        document.getElementById("location").value = "";
-        document.getElementById("salary").value = "";
-
-        loadJobs();
 
     } catch (err) {
         console.log(err);
@@ -195,9 +97,61 @@ async function addJob() {
     }
 }
 
-/* ===========================
-   LOAD JOBS
-=========================== */
+/* ================= VIEW STUDENTS ================= */
+async function loadStudents() {
+
+    try {
+
+        const response =
+            await fetch(`${API}/students`);
+
+        const students =
+            await response.json();
+
+        output.innerHTML = `
+        <div class="row">
+            ${students.map(student => `
+                <div class="box blue">
+                    <h3>${student.name}</h3>
+
+                    <p>
+                        ${student.email}
+                    </p>
+
+                    <p>
+                        ${student.branch}
+                    </p>
+
+                    <p>
+                        ${student.skills}
+                    </p>
+
+                    ${
+                    student.resume
+                    ?
+                    `<a href="${student.resume}"
+                     target="_blank">
+                     View Resume
+                     </a>`
+                    :
+                    "<p>No Resume</p>"
+                    }
+                </div>
+            `).join("")}
+        </div>
+        `;
+
+    } catch (err) {
+
+        console.log(err);
+
+        alert(
+            "Failed to load students"
+        );
+    }
+}
+
+/* ================= VIEW JOBS ================= */
 async function loadJobs() {
 
     try {
@@ -208,48 +162,108 @@ async function loadJobs() {
         const jobs =
             await res.json();
 
-        const container =
-            document.getElementById("jobs");
+        output.innerHTML = `
+        <div class="row">
+            ${jobs.map(job => `
+                <div class="box green">
 
-        container.innerHTML = "";
+                    <h3>${job.title}</h3>
 
-        jobs.forEach(j => {
+                    <p>
+                        ${job.company}
+                    </p>
 
-            container.innerHTML += `
-                <div class="job-card">
-                    <h3>${j.title}</h3>
-                    <p>Company: ${j.company}</p>
-                    <p>Location: ${j.location}</p>
-                    <p>Salary: ${j.salary}</p>
+                    <p>
+                        ${job.type}
+                    </p>
 
-                    <button onclick="applyJob(${j.id})">
+                    <button
+                        onclick="applyJob(1,${job.id})"
+                    >
                         Apply
                     </button>
+
                 </div>
-            `;
-        });
+            `).join("")}
+        </div>
+        `;
+
+    } catch (err) {
+
+        console.log(err);
+        alert("Failed to load jobs");
+    }
+}
+
+/* ================= APPLY ================= */
+async function applyJob(
+    student_id,
+    job_id
+) {
+
+    try {
+
+        const res =
+            await fetch(`${API}/apply`, {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+                body: JSON.stringify({
+                    student_id,
+                    job_id
+                })
+            });
+
+        const data =
+            await res.json();
+
+        alert(data.message);
 
     } catch (err) {
         console.log(err);
     }
 }
 
-/* ===========================
-   APPLY JOB
-=========================== */
-async function applyJob(jobId) {
-
-    const student =
-        JSON.parse(
-            localStorage.getItem("student")
-        );
-
-    if (!student) {
-        alert("Please login first");
-        return;
-    }
+/* ================= APPLICATIONS ================= */
+async function loadApplications() {
 
     try {
 
-        const response =
-            await
+        const res =
+            await fetch(
+                `${API}/applications`
+            );
+
+        const data =
+            await res.json();
+
+        output.innerHTML = `
+        <div class="row">
+            ${data.map(app => `
+                <div class="box purple">
+
+                    <h3>
+                        ${app.name}
+                    </h3>
+
+                    <p>
+                        Job:
+                        ${app.title}
+                    </p>
+
+                    <p>
+                        Company:
+                        ${app.company}
+                    </p>
+
+                </div>
+            `).join("")}
+        </div>
+        `;
+
+    } catch (err) {
+        console.log(err);
+    }
+}

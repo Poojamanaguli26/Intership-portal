@@ -1,27 +1,29 @@
 pipeline {
+
     agent any
 
     stages {
 
-        stage('Checkout Code') {
+        stage('Clone Code') {
             steps {
-                checkout scm
+                git 'https://github.com/Poojamanaguli26/Intership-portal.git'
             }
         }
 
-        stage('Stop Existing Containers') {
+        stage('Build Docker Images') {
+            steps {
+                sh 'docker-compose build'
+            }
+        }
+
+        stage('Run Containers') {
             steps {
                 sh 'docker-compose down || true'
+                sh 'docker-compose up -d'
             }
         }
 
-        stage('Build & Deploy') {
-            steps {
-                sh 'docker-compose up -d --build'
-            }
-        }
-
-        stage('Show Running Containers') {
+        stage('Check Running Containers') {
             steps {
                 sh 'docker ps'
             }

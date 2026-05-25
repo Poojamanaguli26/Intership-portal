@@ -2,42 +2,27 @@
 <html>
 <head>
     <title>Student Dashboard</title>
-    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<h1>Student Dashboard</h1>
+<h2>Welcome Student Dashboard</h2>
 
-<div id="studentInfo"></div>
+<button onclick="loadJobs()">Load Jobs</button>
+<button onclick="loadApplications()">View Applications</button>
 
-<button onclick="logout()">Logout</button>
-
-<h2>Jobs</h2>
 <div id="jobs"></div>
+<div id="applications"></div>
 
 <script src="script.js"></script>
 
 <script>
-    // show logged-in student
+    // show logged-in user
     const student = JSON.parse(localStorage.getItem("student"));
 
     if (!student) {
-        window.location.href = "index.html";
-    } else {
-        document.getElementById("studentInfo").innerHTML = `
-            <h3>Welcome ${student.name}</h3>
-            <p>Email: ${student.email}</p>
-            <p>Branch: ${student.branch}</p>
-        `;
-    }
-
-    function logout() {
-        localStorage.removeItem("student");
+        alert("Please login first");
         window.location.href = "index.html";
     }
-
-    loadJobs();
 </script>
 
 </body>

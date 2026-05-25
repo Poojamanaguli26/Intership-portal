@@ -1,100 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Internship & Placement Portal</title>
+    <title>Internship and jobs Portal</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>Internship & Placement Portal</h1>
-        <p>Find Internships & Jobs Easily</p>
-    </header>
+    <div class="header">
+        <h1>Internship & Jobs Portal</h1>
+    </div>
 
-    <div class="container">
+    <div class="top-buttons">
+        <button onclick="loadStudents()">
+            View Students
+        </button>
 
-        <!-- ================= LOGIN ================= -->
-        <section>
-            <h2>Student Login</h2>
+        <button onclick="loadJobs()">
+            View Jobs
+        </button>
 
-            <input type="email" id="loginEmail" placeholder="Email">
-            <input type="password" id="loginPassword" placeholder="Password">
+        <button onclick="loadApplications()">
+            Applications
+        </button>
+    </div>
 
-            <button onclick="studentLogin()">Login</button>
+    <div class="grid">
 
-            <div id="loginResult"></div>
-        </section>
+        <div class="card">
 
-        <hr>
+            <h2>Register Student</h2>
 
-        <!-- ================= REGISTER ================= -->
-        <section>
-            <h2>Student Registration</h2>
+            <input
+                id="name"
+                placeholder="Name">
 
-            <input type="text" id="studentName" placeholder="Student Name">
-            <input type="email" id="studentEmail" placeholder="Email">
-            <input type="text" id="studentBranch" placeholder="Branch">
-            <input type="text" id="studentSkills" placeholder="Skills">
-            <input type="password" id="studentPassword" placeholder="Password">
-            <input type="file" id="resume">
+            <input
+                id="email"
+                placeholder="Email">
 
-            <br><br>
+            <input
+                id="branch"
+                placeholder="Branch">
 
-            <button onclick="registerStudent()">
-                Register Student
+            <input
+                id="skills"
+                placeholder="Skills">
+
+            <input
+                type="file"
+                id="resume">
+
+            <button onclick="register()">
+                Register
             </button>
 
-            <button onclick="loadStudents()">
-                View Students
-            </button>
+        </div>
 
-            <div id="students"></div>
-        </section>
+        <div class="card">
 
-        <hr>
+            <h2>
+                Add Job / Internship
+            </h2>
 
-        <!-- ================= JOBS ================= -->
-        <section>
-            <h2>Add Internship / Job</h2>
+            <input
+                id="title"
+                placeholder="Title">
 
-            <input type="text" id="title" placeholder="Job Title">
-            <input type="text" id="company" placeholder="Company">
-            <input type="text" id="location" placeholder="Location">
-            <input type="text" id="salary" placeholder="Salary">
+            <input
+                id="company"
+                placeholder="Company">
 
-            <br><br>
+            <select id="type">
+                <option>
+                    Job
+                </option>
+
+                <option>
+                    Internship
+                </option>
+            </select>
 
             <button onclick="addJob()">
                 Add Job
             </button>
 
-            <button onclick="loadJobs()">
-                Load Available Jobs
-            </button>
+        </div>
 
-            <button onclick="loadApplications()">
-                View Applications
-            </button>
+        <div class="card">
 
-            <div id="jobs"></div>
-        </section>
+            <h2>Results</h2>
 
-        <hr>
+            <div id="output"></div>
 
-        <!-- ================= APPLICATIONS ================= -->
-        <section>
-            <h2>Applications</h2>
-            <div id="applications"></div>
-        </section>
+        </div>
 
     </div>
 
     <script src="script.js"></script>
 
 </body>
-
 </html>

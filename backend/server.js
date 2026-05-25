@@ -1,7 +1,11 @@
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const sqlite3 = require("sqlite3").verbose();
 const multer = require("multer");
+const multerS3 = require("multer-s3");
+const AWS = require("aws-sdk");
 const path = require("path");
 
 const app = express();
@@ -11,44 +15,55 @@ const app = express();
 ========================== */
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static("uploads"));
+app.use(express.urlencoded({ extended: true }));
+
+/* ==========================
+   AWS S3 CONFIG
+========================== */
+const s3 = new AWS.S3({
+    accessKeyId:
+        process.env.AWS_ACCESS_KEY_ID,
+
+    secretAccessKey:
+        process.env.AWS_SECRET_ACCESS_KEY,
+
+    region:
+        process.env.AWS_REGION
+});
 
 /* ==========================
    DATABASE
 ========================== */
-const db = new sqlite3.Database("./database.db", (err) => {
-    if (err) {
-        console.log("Database Error:", err.message);
-    } else {
-        console.log("SQLite Connected");
+const db = new sqlite3.Database(
+    "./portal.db",
+    (err) => {
+
+        if (err) {
+
+            console.log(
+                "Database Error:",
+                err.message
+            );
+
+        } else {
+
+            console.log(
+                "SQLite Connected"
+            );
+        }
     }
-});
+);
 
 /* ==========================
-   FILE UPLOAD
-========================== */
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, "uploads/");
-    },
-    filename: (req, file, cb) => {
-        cb(null, Date.now() + path.extname(file.originalname));
-    }
-});
-
-const upload = multer({ storage });
-
-/* ==========================
-   CREATE TABLES
+   TABLES
 ========================== */
 db.run(`
 CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT,
-    email TEXT UNIQUE,
+    email TEXT,
     branch TEXT,
     skills TEXT,
-    password TEXT,
     resume TEXT
 )
 `);
@@ -58,8 +73,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT,
     company TEXT,
-    location TEXT,
-    salary TEXT
+    type TEXT
 )
 `);
 
@@ -67,259 +81,415 @@ db.run(`
 CREATE TABLE IF NOT EXISTS applications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     student_id INTEGER,
-    job_id INTEGER,
-    status TEXT DEFAULT 'Applied'
+    job_id INTEGER
 )
 `);
+
+/* ==========================
+   FILE UPLOAD TO AWS S3
+========================== */
+const upload = multer({
+
+    storage: multerS3({
+
+        s3: s3,
+
+        bucket:
+            process.env.S3_BUCKET_NAME,
+
+        acl:
+            "public-read",
+
+        key: function (
+            req,
+            file,
+            cb
+        ) {
+
+            cb(
+                null,
+
+                Date.now() +
+                "-" +
+                file.originalname
+            );
+        }
+    })
+});
 
 /* ==========================
    HOME ROUTE
 ========================== */
 app.get("/", (req, res) => {
-    res.send("Internship Portal Backend Running");
+
+    res.send(
+        "Internship Portal Backend Running"
+    );
 });
 
 /* ==========================
    REGISTER STUDENT
 ========================== */
-app.post("/students", (req, res) => {
-
-    const { name, email, branch, skills, password } = req.body;
-
-    if (!name || !email || !password) {
-        return res.status(400).json({
-            message: "Required fields missing"
-        });
-    }
-
-    db.run(
-        `INSERT INTO students 
-        (name, email, branch, skills, password)
-        VALUES (?, ?, ?, ?, ?)`,
-        [name, email, branch, skills, password],
-
-        function (err) {
-
-            if (err) {
-                return res.status(500).json({
-                    error: err.message
-                });
-            }
-
-            res.json({
-                message: "Student Registered Successfully",
-                studentId: this.lastID
-            });
-        }
-    );
-});
-
-/* ==========================
-   STUDENT LOGIN
-========================== */
-app.post("/student-login", (req, res) => {
-
-    console.log("LOGIN REQUEST:", req.body);
-
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-        return res.status(400).json({
-            message: "Email or Password missing"
-        });
-    }
-
-    db.get(
-        `SELECT * FROM students WHERE email = ?`,
-        [email],
-        (err, row) => {
-
-            if (err) {
-                return res.status(500).json({
-                    error: err.message
-                });
-            }
-
-            // Email not found
-            if (!row) {
-                return res.status(401).json({
-                    message: "Invalid Email"
-                });
-            }
-
-            // Password mismatch
-            if (row.password !== password) {
-                return res.status(401).json({
-                    message: "Invalid Password"
-                });
-            }
-
-            res.json({
-                message: "Login Successful",
-                student: row
-            });
-        }
-    );
-});
-
-/* ==========================
-   UPLOAD RESUME
-========================== */
 app.post(
-    "/upload-resume",
+    "/students",
     upload.single("resume"),
+
     (req, res) => {
 
-        if (!req.file) {
-            return res.status(400).json({
-                message: "No file uploaded"
+        try {
+
+            const {
+                name,
+                email,
+                branch,
+                skills
+            } = req.body;
+
+            const resume =
+                req.file
+                    ? req.file.location
+                    : null;
+
+            if (
+                !name ||
+                !email
+            ) {
+
+                return res
+                    .status(400)
+                    .json({
+                        message:
+                            "Name and Email required"
+                    });
+            }
+
+            db.run(
+                `
+                INSERT INTO students
+                (
+                    name,
+                    email,
+                    branch,
+                    skills,
+                    resume
+                )
+                VALUES (?, ?, ?, ?, ?)
+                `,
+                [
+                    name,
+                    email,
+                    branch,
+                    skills,
+                    resume
+                ],
+
+                function (err) {
+
+                    if (err) {
+
+                        console.log(err);
+
+                        return res
+                            .status(500)
+                            .json({
+                                error:
+                                    err.message
+                            });
+                    }
+
+                    res.json({
+                        message:
+                            "Student Registered Successfully",
+
+                        studentId:
+                            this.lastID
+                    });
+                }
+            );
+
+        } catch (err) {
+
+            console.log(err);
+
+            res.status(500).json({
+                message:
+                    "Server Error"
             });
         }
-
-        res.json({
-            message: "Resume Uploaded Successfully",
-            file: req.file.filename
-        });
     }
 );
 
 /* ==========================
-   GET ALL STUDENTS
+   GET STUDENTS
 ========================== */
-app.get("/students", (req, res) => {
+app.get(
+    "/students",
 
-    db.all(
-        `SELECT * FROM students`,
-        [],
-        (err, rows) => {
+    (req, res) => {
 
-            if (err) {
-                return res.status(500).json(err);
+        db.all(
+            `
+            SELECT *
+            FROM students
+            `,
+            [],
+
+            (
+                err,
+                rows
+            ) => {
+
+                if (err) {
+
+                    console.log(err);
+
+                    return res
+                        .status(500)
+                        .json({
+                            error:
+                                err.message
+                        });
+                }
+
+                res.json(rows);
             }
-
-            res.json(rows);
-        }
-    );
-});
+        );
+    }
+);
 
 /* ==========================
-   ADD JOB
+   ADD JOB / INTERNSHIP
 ========================== */
-app.post("/jobs", (req, res) => {
+app.post(
+    "/jobs",
 
-    const { title, company, location, salary } = req.body;
+    (req, res) => {
 
-    if (!title || !company) {
-        return res.status(400).json({
-            message: "Job title and company required"
-        });
-    }
+        try {
 
-    db.run(
-        `INSERT INTO jobs
-        (title, company, location, salary)
-        VALUES (?, ?, ?, ?)`,
-        [title, company, location, salary],
+            const {
+                title,
+                company,
+                type
+            } = req.body;
 
-        function (err) {
+            if (
+                !title ||
+                !company
+            ) {
 
-            if (err) {
-                return res.status(500).json(err);
+                return res
+                    .status(400)
+                    .json({
+                        message:
+                            "Title and company required"
+                    });
             }
 
-            res.json({
-                message: "Job Added Successfully",
-                jobId: this.lastID
+            db.run(
+                `
+                INSERT INTO jobs
+                (
+                    title,
+                    company,
+                    type
+                )
+                VALUES (?, ?, ?)
+                `,
+                [
+                    title,
+                    company,
+                    type
+                ],
+
+                function (err) {
+
+                    if (err) {
+
+                        console.log(err);
+
+                        return res
+                            .status(500)
+                            .json({
+                                error:
+                                    err.message
+                            });
+                    }
+
+                    res.json({
+                        message:
+                            "Job Added Successfully",
+
+                        jobId:
+                            this.lastID
+                    });
+                }
+            );
+
+        } catch (err) {
+
+            console.log(err);
+
+            res.status(500).json({
+                message:
+                    "Server Error"
             });
         }
-    );
-});
+    }
+);
 
 /* ==========================
    GET JOBS
 ========================== */
-app.get("/jobs", (req, res) => {
+app.get(
+    "/jobs",
 
-    db.all(
-        `SELECT * FROM jobs`,
-        [],
-        (err, rows) => {
+    (req, res) => {
 
-            if (err) {
-                return res.status(500).json(err);
+        db.all(
+            `
+            SELECT *
+            FROM jobs
+            `,
+            [],
+
+            (
+                err,
+                rows
+            ) => {
+
+                if (err) {
+
+                    return res
+                        .status(500)
+                        .json({
+                            error:
+                                err.message
+                        });
+                }
+
+                res.json(rows);
             }
-
-            res.json(rows);
-        }
-    );
-});
+        );
+    }
+);
 
 /* ==========================
    APPLY JOB
 ========================== */
-app.post("/apply", (req, res) => {
+app.post(
+    "/apply",
 
-    const { student_id, job_id } = req.body;
+    (req, res) => {
 
-    if (!student_id || !job_id) {
-        return res.status(400).json({
-            message: "Student ID and Job ID required"
-        });
-    }
+        const {
+            student_id,
+            job_id
+        } = req.body;
 
-    db.run(
-        `INSERT INTO applications
-        (student_id, job_id)
-        VALUES (?, ?)`,
-        [student_id, job_id],
+        if (
+            !student_id ||
+            !job_id
+        ) {
 
-        function (err) {
-
-            if (err) {
-                return res.status(500).json(err);
-            }
-
-            res.json({
-                message: "Applied Successfully"
-            });
+            return res
+                .status(400)
+                .json({
+                    message:
+                        "Student ID and Job ID required"
+                });
         }
-    );
-});
+
+        db.run(
+            `
+            INSERT INTO applications
+            (
+                student_id,
+                job_id
+            )
+            VALUES (?, ?)
+            `,
+            [
+                student_id,
+                job_id
+            ],
+
+            function (err) {
+
+                if (err) {
+
+                    return res
+                        .status(500)
+                        .json({
+                            error:
+                                err.message
+                        });
+                }
+
+                res.json({
+                    message:
+                        "Applied Successfully"
+                });
+            }
+        );
+    }
+);
 
 /* ==========================
    VIEW APPLICATIONS
 ========================== */
-app.get("/applications", (req, res) => {
+app.get(
+    "/applications",
 
-    db.all(
-        `
-        SELECT
-            applications.id,
-            students.name AS student_name,
-            jobs.title AS job_title,
-            jobs.company,
-            applications.status
-        FROM applications
-        JOIN students
-            ON students.id = applications.student_id
-        JOIN jobs
-            ON jobs.id = applications.job_id
-        `,
-        [],
-        (err, rows) => {
+    (req, res) => {
 
-            if (err) {
-                return res.status(500).json(err);
+        db.all(
+            `
+            SELECT
+                applications.id,
+                students.name,
+                jobs.title,
+                jobs.company,
+                jobs.type
+            FROM applications
+            JOIN students
+            ON students.id =
+            applications.student_id
+
+            JOIN jobs
+            ON jobs.id =
+            applications.job_id
+            `,
+            [],
+
+            (
+                err,
+                rows
+            ) => {
+
+                if (err) {
+
+                    return res
+                        .status(500)
+                        .json({
+                            error:
+                                err.message
+                        });
+                }
+
+                res.json(rows);
             }
-
-            res.json(rows);
-        }
-    );
-});
+        );
+    }
+);
 
 /* ==========================
    SERVER
 ========================== */
-app.listen(5000, () => {
-    console.log("Server running on port 5000");
-});
+app.listen(
+    process.env.PORT || 5000,
+    "0.0.0.0",
+    () => {
+        console.log("Server running on port 5000");
+    }
+);
